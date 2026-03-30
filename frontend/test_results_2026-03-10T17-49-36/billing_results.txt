@@ -1,0 +1,33 @@
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90mC:/AI-powered, problem-solving Hospital Management System/AI-powered-problem-solving-Hospital-Management-System/frontend[39m
+
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould display claims data after loading[33m 432[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould display invoice data after loading[33m 331[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould display all claims in the table
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould display revenue chart with total revenue
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould filter claims by status[33m 517[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould display fraud alerts with anomaly scores
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould show supervisor approval requirement for high-risk alerts
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould open generate invoice dialog when button clicked[33m 991[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould open create claim dialog when button clicked[33m 817[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould generate invoice with form data[33m 3161[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould open payment dialog when payment button clicked[33m 452[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould create claim with form data[33m 4081[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould open update status dialog when button clicked[33m 667[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould record payment with form data[33m 1749[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould display error message when API call fails
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould sort outstanding invoices by due date
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould update claim status[33m 1565[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InvoiceManagementPage.test.tsx[2m > [22mInvoiceManagementPage[2m > [22mshould update revenue when date range changes[33m 1267[2mms[22m[39m
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould display error message when API call fails
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould display no fraud alerts message when none exist
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould calculate approval rate correctly
+ [32m✓[39m src/pages/billing/__tests__/InsuranceClaimsPage.test.tsx[2m > [22mInsuranceClaimsPage[2m > [22mshould add multiple treatment codes[33m 1220[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m24 passed[39m[22m[90m (24)[39m
+[2m   Start at [22m 23:21:04
+[2m   Duration [22m 30.07s[2m (transform 309ms, setup 905ms, collect 35.86s, tests 18.59s, environment 1.83s, prepare 687ms)[22m
+

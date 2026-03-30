@@ -1,0 +1,61 @@
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90mC:/AI-powered, problem-solving Hospital Management System/AI-powered-problem-solving-Hospital-Management-System/frontend[39m
+
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display expiry alerts after loading[33m 358[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display correct alert counts in summary cards
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould display inventory items after loading[33m 528[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould display low stock indicators correctly
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould sort alerts by expiry date (earliest first)[33m 384[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display critical alerts section with correct items
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display warning alerts section with correct items
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display days until expiry for each alert
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould display purchase orders after loading[33m 668[2mms[22m[39m
+[90mstdout[2m | src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22m[2mExpiryAlertsPage[2m > [22m[2mshould toggle email notifications preference[22m[39m
+Email notifications: [33mfalse[39m
+
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould display pending orders count correctly
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould toggle email notifications preference[33m 404[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould filter items by search query[33m 1049[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould sort pending orders by expected delivery date
+[90mstdout[2m | src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22m[2mExpiryAlertsPage[2m > [22m[2mshould toggle critical only notifications preference[22m[39m
+Critical only notifications: [33mtrue[39m
+
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould toggle critical only notifications preference[33m 342[2mms[22m[39m
+[90mstdout[2m | src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22m[2mExpiryAlertsPage[2m > [22m[2mshould disable critical only switch when email notifications are off[22m[39m
+Email notifications: [33mfalse[39m
+
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould disable critical only switch when email notifications are off
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display no alerts message when there are no alerts
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display error message when API call fails
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display batch numbers for each alert
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould open create PO dialog when button clicked[33m 790[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/ExpiryAlertsPage.test.tsx[2m > [22mExpiryAlertsPage[2m > [22mshould display quantities for each alert
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould filter items by category[33m 934[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould switch to low stock tab[33m 455[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould open add stock dialog when add button clicked[33m 573[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould add stock with form data[33m 2361[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould create purchase order with form data[33m 3959[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould open consume stock dialog when consume button clicked[33m 587[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould open update status dialog when edit button clicked[33m 318[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould update PO status with form data[33m 1499[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould switch to all orders tab
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould switch to demand forecasts tab
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould display demand forecast data correctly
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould display AI recommended reorder quantities
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould display confidence intervals for forecasts
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould display error message when API call fails
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould calculate total amount in create PO form[33m 1223[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/PurchaseOrderPage.test.tsx[2m > [22mPurchaseOrderPage[2m > [22mshould disable edit button for received and cancelled orders
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould consume stock with form data[33m 6363[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould view stock history when history button clicked[33m 445[2mms[22m[39m
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould display error message when API call fails
+ [32m✓[39m src/pages/inventory/__tests__/InventoryTrackingPage.test.tsx[2m > [22mInventoryTrackingPage[2m > [22mshould display correct stock status colors
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m43 passed[39m[22m[90m (43)[39m
+[2m   Start at [22m 23:21:36
+[2m   Duration [22m 35.23s[2m (transform 437ms, setup 1.46s, collect 57.87s, tests 27.29s, environment 3.15s, prepare 868ms)[22m
+

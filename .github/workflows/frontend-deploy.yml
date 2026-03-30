@@ -1,0 +1,221 @@
+name: Frontend Deployment
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'frontend/**'
+      - 'infrastructure/stacks/frontend_stack.py'
+      - 'infrastructure/stacks/frontend_cicd_stack.py'
+      - '.github/workflows/frontend-deploy.yml'
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'frontend/**'
+      - 'infrastructure/stacks/frontend_stack.py'
+      - 'infrastructure/stacks/frontend_cicd_stack.py'
+
+env:
+  NODE_VERSION: '18'
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  test:
+    name: Test Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linting
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm run test:run
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npm run test:e2e -- --project=chromium
+        env:
+          BASE_URL: http://localhost:5173
+
+      - name: Build application
+        run: npm run build
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          retention-days: 3
+
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/develop' && github.event_name == 'push'
+    environment: staging
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install AWS CDK
+        run: |
+          npm install -g aws-cdk
+          pip install aws-cdk-lib constructs
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Deploy infrastructure
+        run: |
+          cdk deploy HospitalSystem-staging-Frontend HospitalSystem-staging-Frontend-CICD \
+            --context environment=staging \
+            --require-approval never
+
+      - name: Build and deploy frontend
+        working-directory: ./frontend
+        run: |
+          npm ci
+          npm run build:staging
+          
+          # Get deployment info
+          WEBSITE_BUCKET=$(aws cloudformation describe-stacks \
+            --stack-name HospitalSystem-staging-Frontend \
+            --query 'Stacks[0].Outputs[?OutputKey==`WebsiteBucketName`].OutputValue' \
+            --output text)
+          
+          DISTRIBUTION_ID=$(aws cloudformation describe-stacks \
+            --stack-name HospitalSystem-staging-Frontend \
+            --query 'Stacks[0].Outputs[?OutputKey==`DistributionId`].OutputValue' \
+            --output text)
+          
+          # Upload to S3
+          aws s3 sync dist/ s3://$WEBSITE_BUCKET --delete \
+            --cache-control 'max-age=31536000' --exclude '*.html'
+          aws s3 sync dist/ s3://$WEBSITE_BUCKET --delete \
+            --cache-control 'max-age=3600' --include '*.html'
+          
+          # Invalidate CloudFront
+          aws cloudfront create-invalidation \
+            --distribution-id $DISTRIBUTION_ID \
+            --paths '/*'
+
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install AWS CDK
+        run: |
+          npm install -g aws-cdk
+          pip install aws-cdk-lib constructs
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Deploy infrastructure
+        run: |
+          cdk deploy HospitalSystem-production-Frontend HospitalSystem-production-Frontend-CICD \
+            --context environment=production \
+            --require-approval never
+
+      - name: Build and deploy frontend
+        working-directory: ./frontend
+        run: |
+          npm ci
+          npm run build:production
+          
+          # Get deployment info
+          WEBSITE_BUCKET=$(aws cloudformation describe-stacks \
+            --stack-name HospitalSystem-production-Frontend \
+            --query 'Stacks[0].Outputs[?OutputKey==`WebsiteBucketName`].OutputValue' \
+            --output text)
+          
+          DISTRIBUTION_ID=$(aws cloudformation describe-stacks \
+            --stack-name HospitalSystem-production-Frontend \
+            --query 'Stacks[0].Outputs[?OutputKey==`DistributionId`].OutputValue' \
+            --output text)
+          
+          # Upload to S3
+          aws s3 sync dist/ s3://$WEBSITE_BUCKET --delete \
+            --cache-control 'max-age=31536000' --exclude '*.html'
+          aws s3 sync dist/ s3://$WEBSITE_BUCKET --delete \
+            --cache-control 'max-age=3600' --include '*.html'
+          
+          # Invalidate CloudFront
+          aws cloudfront create-invalidation \
+            --distribution-id $DISTRIBUTION_ID \
+            --paths '/*'
+
+      - name: Notify deployment success
+        if: success()
+        run: |
+          WEBSITE_URL=$(aws cloudformation describe-stacks \
+            --stack-name HospitalSystem-production-Frontend \
+            --query 'Stacks[0].Outputs[?OutputKey==`WebsiteUrl`].OutputValue' \
+            --output text)
+          echo "🚀 Production deployment successful!"
+          echo "🌐 Website URL: $WEBSITE_URL"

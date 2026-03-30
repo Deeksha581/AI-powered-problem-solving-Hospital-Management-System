@@ -1,0 +1,3 @@
+@echo off
+echo Running only failing tests...
+npx vitest run --no-watch --reporter=verbose src/pages/__tests__/LoginPage.test.tsx src/pages/admin/__tests__/UserManagementPage.test.tsx src/pages/billing/__tests__/InvoiceManagementPage.test.tsx src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx

@@ -1,0 +1,2799 @@
+openapi: 3.0.3
+info:
+  title: AI-Powered Hospital Management System API
+  description: |
+    Cloud-native SaaS hospital management platform built on AWS serverless architecture.
+    Provides REST endpoints for Admin, Doctor, Billing, Inventory, and AI modules.
+
+    ## Authentication
+    All endpoints (except `POST /auth/login` and `POST /auth/refresh`) require a Bearer JWT
+    token issued by Amazon Cognito. Tokens expire after **8 hours**; use `POST /auth/refresh`
+    to obtain a new access token without re-authenticating.
+
+    ## Multi-Tenancy
+    Each JWT encodes a `custom:tenant_id` claim. All data is scoped to the tenant
+    automatically — no additional header is required, though `X-Tenant-ID` may be supplied
+    as an override.
+
+  version: "1.0.0"
+  contact:
+    name: Hospital Management System Support
+    email: support@hospital-system.com
+  license:
+    name: Proprietary
+
+servers:
+  - url: https://api.hospital-system.com/v1
+    description: Production
+
+tags:
+  - name: Authentication
+    description: Login, token refresh, and logout
+  - name: Admin
+    description: Dashboard KPIs, user management, and operational metrics (Administrator, Hospital_Owner)
+  - name: Doctor
+    description: Patient records, treatments, lab reports, and discharge summaries (Doctor)
+  - name: Billing
+    description: Invoices, payments, insurance claims, and revenue (Billing_Staff)
+  - name: Inventory
+    description: Stock management, purchase orders, and expiry alerts (Inventory_Manager, Pharmacy_Staff)
+  - name: AI
+    description: Predictions, anomaly detection, staffing recommendations, and NL queries (Administrator, Hospital_Owner, Doctor)
+  - name: Reports
+    description: Report listing and generation (Administrator, Hospital_Owner)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Security Schemes
+# ─────────────────────────────────────────────────────────────────────────────
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Amazon Cognito JWT. Obtain via `POST /auth/login`.
+        Include as `Authorization: Bearer <token>` on every protected request.
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Reusable Schemas
+  # ───────────────────────────────────────────────────────────────────────────
+  schemas:
+
+    # ── Envelope ──────────────────────────────────────────────────────────────
+    Metadata:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        requestId:
+          type: string
+          example: "req-abc123"
+
+    SuccessEnvelope:
+      type: object
+      required: [success, data, metadata]
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+
+    ErrorEnvelope:
+      type: object
+      required: [success, error, metadata]
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: "UNAUTHORIZED"
+            message:
+              type: string
+              example: "Invalid or expired token"
+            details:
+              type: object
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+
+    # ── Auth ──────────────────────────────────────────────────────────────────
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: "doctor@hospital.com"
+        password:
+          type: string
+          format: password
+          example: "P@ssw0rd!"
+
+    LoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                access_token:
+                  type: string
+                id_token:
+                  type: string
+                refresh_token:
+                  type: string
+                expires_in:
+                  type: integer
+                  example: 28800
+                token_type:
+                  type: string
+                  example: "Bearer"
+                user:
+                  $ref: '#/components/schemas/UserSummary'
+
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+
+    RefreshResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                access_token:
+                  type: string
+                id_token:
+                  type: string
+                expires_in:
+                  type: integer
+                  example: 28800
+                token_type:
+                  type: string
+                  example: "Bearer"
+
+    # ── User ──────────────────────────────────────────────────────────────────
+    UserRole:
+      type: string
+      enum:
+        - Administrator
+        - Doctor
+        - Billing_Staff
+        - Pharmacy_Staff
+        - Inventory_Manager
+        - Hospital_Owner
+
+    UserSummary:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        tenant_id:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    User:
+      allOf:
+        - $ref: '#/components/schemas/UserSummary'
+        - type: object
+          properties:
+            first_name:
+              type: string
+            last_name:
+              type: string
+            is_active:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+
+    CreateUserRequest:
+      type: object
+      required: [email, role, first_name, last_name]
+      properties:
+        email:
+          type: string
+          format: email
+          example: "newdoctor@hospital.com"
+        role:
+          $ref: '#/components/schemas/UserRole'
+        first_name:
+          type: string
+          example: "Jane"
+        last_name:
+          type: string
+          example: "Smith"
+
+    UpdateUserRoleRequest:
+      type: object
+      required: [user_id, new_role]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        new_role:
+          $ref: '#/components/schemas/UserRole'
+
+    # ── KPI / Metrics ─────────────────────────────────────────────────────────
+    KPIData:
+      type: object
+      properties:
+        bed_occupancy_percentage:
+          type: string
+          example: "78.50"
+        patient_count_today:
+          type: integer
+          example: 42
+        pending_billing_amount:
+          type: string
+          example: "125000.00"
+        critical_inventory_items:
+          type: array
+          items:
+            type: object
+            properties:
+              item_id:
+                type: string
+              item_name:
+                type: string
+              category:
+                type: string
+              current_quantity:
+                type: integer
+              reorder_level:
+                type: integer
+              unit:
+                type: string
+        last_updated:
+          type: string
+          format: date-time
+
+    # ── Patient ───────────────────────────────────────────────────────────────
+    Address:
+      type: object
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+
+    EmergencyContact:
+      type: object
+      properties:
+        name:
+          type: string
+        relationship:
+          type: string
+        phone:
+          type: string
+
+    Patient:
+      type: object
+      properties:
+        patient_id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        date_of_birth:
+          type: string
+          format: date
+        gender:
+          type: string
+          enum: [Male, Female, Other]
+        contact_phone:
+          type: string
+        contact_email:
+          type: string
+          format: email
+        address:
+          $ref: '#/components/schemas/Address'
+        emergency_contact:
+          $ref: '#/components/schemas/EmergencyContact'
+        admission_date:
+          type: string
+          format: date-time
+        discharge_date:
+          type: string
+          format: date-time
+          nullable: true
+        current_bed:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Treatment:
+      type: object
+      properties:
+        treatment_id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+        doctor_id:
+          type: string
+        treatment_type:
+          type: string
+        diagnosis:
+          type: string
+        medications:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              dosage:
+                type: string
+              frequency:
+                type: string
+        procedures:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              notes:
+                type: string
+        notes:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    LabReport:
+      type: object
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+        test_type:
+          type: string
+        results:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              value:
+                type: string
+              unit:
+                type: string
+              normal_range:
+                type: string
+              is_abnormal:
+                type: boolean
+        ordered_by:
+          type: string
+        performed_at:
+          type: string
+          format: date-time
+        s3_document_key:
+          type: string
+          nullable: true
+
+    # ── Billing ───────────────────────────────────────────────────────────────
+    ServiceLine:
+      type: object
+      properties:
+        service_name:
+          type: string
+        quantity:
+          type: integer
+        unit_price:
+          type: number
+          format: double
+        total:
+          type: number
+          format: double
+
+    Invoice:
+      type: object
+      properties:
+        invoice_id:
+          type: string
+          format: uuid
+        invoice_number:
+          type: string
+          example: "INV-2024-001"
+        tenant_id:
+          type: string
+        patient_id:
+          type: string
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceLine'
+        subtotal:
+          type: number
+          format: double
+        tax:
+          type: number
+          format: double
+        discount:
+          type: number
+          format: double
+        total_amount:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: [Pending, Paid, Overdue, Cancelled]
+        due_date:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+        s3_document_key:
+          type: string
+          nullable: true
+
+    CreateInvoiceRequest:
+      type: object
+      required: [patient_id, services, due_date]
+      properties:
+        patient_id:
+          type: string
+          format: uuid
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceLine'
+        discount:
+          type: number
+          format: double
+          default: 0
+        due_date:
+          type: string
+          format: date
+
+    Payment:
+      type: object
+      properties:
+        payment_id:
+          type: string
+          format: uuid
+        invoice_id:
+          type: string
+        amount:
+          type: number
+          format: double
+        payment_method:
+          type: string
+          enum: [Cash, Card, Insurance, Online]
+        transaction_id:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+        recorded_by:
+          type: string
+
+    RecordPaymentRequest:
+      type: object
+      required: [invoice_id, amount, payment_method]
+      properties:
+        invoice_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          format: double
+        payment_method:
+          type: string
+          enum: [Cash, Card, Insurance, Online]
+        transaction_id:
+          type: string
+          nullable: true
+
+    InsuranceClaim:
+      type: object
+      properties:
+        claim_id:
+          type: string
+          format: uuid
+        claim_number:
+          type: string
+        patient_id:
+          type: string
+        invoice_id:
+          type: string
+        insurance_provider:
+          type: string
+        policy_number:
+          type: string
+        claim_amount:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: [Submitted, Under_Review, Approved, Rejected]
+        treatment_codes:
+          type: array
+          items:
+            type: string
+        submitted_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateClaimRequest:
+      type: object
+      required: [patient_id, invoice_id, insurance_provider, policy_number, claim_amount, treatment_codes]
+      properties:
+        patient_id:
+          type: string
+          format: uuid
+        invoice_id:
+          type: string
+          format: uuid
+        insurance_provider:
+          type: string
+        policy_number:
+          type: string
+        claim_amount:
+          type: number
+          format: double
+        treatment_codes:
+          type: array
+          items:
+            type: string
+
+    UpdateClaimRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Submitted, Under_Review, Approved, Rejected]
+        notes:
+          type: string
+
+    # ── Inventory ─────────────────────────────────────────────────────────────
+    InventoryItem:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        item_name:
+          type: string
+        category:
+          type: string
+          enum: [Medicine, Supply, Equipment]
+        current_quantity:
+          type: integer
+        unit:
+          type: string
+        reorder_level:
+          type: integer
+        unit_price:
+          type: number
+          format: double
+        supplier:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AddStockRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        batch_number:
+          type: string
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
+        supplier:
+          type: string
+        purchase_order_id:
+          type: string
+          nullable: true
+        notes:
+          type: string
+
+    ConsumeStockRequest:
+      type: object
+      required: [quantity, department]
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        department:
+          type: string
+        batch_number:
+          type: string
+          nullable: true
+        notes:
+          type: string
+
+    StockTransaction:
+      type: object
+      properties:
+        transaction_id:
+          type: string
+          format: uuid
+        item_id:
+          type: string
+        transaction_type:
+          type: string
+          enum: [Addition, Consumption]
+        quantity:
+          type: integer
+        batch_number:
+          type: string
+          nullable: true
+        department:
+          type: string
+          nullable: true
+        performed_by:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        notes:
+          type: string
+          nullable: true
+
+    PurchaseOrder:
+      type: object
+      properties:
+        po_id:
+          type: string
+          format: uuid
+        po_number:
+          type: string
+        supplier_id:
+          type: string
+        supplier_name:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              item_id:
+                type: string
+              item_name:
+                type: string
+              quantity:
+                type: integer
+              unit_price:
+                type: number
+                format: double
+        total_amount:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: [Created, Sent, Received, Cancelled]
+        expected_delivery_date:
+          type: string
+          format: date
+        actual_delivery_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+
+    CreatePurchaseOrderRequest:
+      type: object
+      required: [supplier_id, supplier_name, items, expected_delivery_date]
+      properties:
+        supplier_id:
+          type: string
+        supplier_name:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            required: [item_id, item_name, quantity, unit_price]
+            properties:
+              item_id:
+                type: string
+              item_name:
+                type: string
+              quantity:
+                type: integer
+              unit_price:
+                type: number
+                format: double
+        expected_delivery_date:
+          type: string
+          format: date
+
+    UpdatePORequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Created, Sent, Received, Cancelled]
+        actual_delivery_date:
+          type: string
+          format: date
+          nullable: true
+
+    # ── AI ────────────────────────────────────────────────────────────────────
+    ForecastPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        predicted_value:
+          type: number
+          format: double
+        confidence_interval_lower:
+          type: number
+          format: double
+        confidence_interval_upper:
+          type: number
+          format: double
+
+    Forecast:
+      type: object
+      properties:
+        prediction_type:
+          type: string
+        generated_at:
+          type: string
+          format: date-time
+        model_version:
+          type: string
+        forecast:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastPoint'
+
+    Anomaly:
+      type: object
+      properties:
+        anomaly_id:
+          type: string
+          format: uuid
+        anomaly_type:
+          type: string
+          enum: [waiting_time, billing_fraud, bottleneck]
+        severity:
+          type: string
+          enum: [Low, Medium, High, Critical]
+        description:
+          type: string
+        affected_resource:
+          type: string
+        metric_value:
+          type: number
+          format: double
+        baseline_value:
+          type: number
+          format: double
+        deviation_percentage:
+          type: number
+          format: double
+        recommendations:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [Open, Acknowledged, Resolved]
+        detected_at:
+          type: string
+          format: date-time
+
+    StaffingRecommendation:
+      type: object
+      properties:
+        department:
+          type: string
+        recommended_staff:
+          type: integer
+        current_staff:
+          type: integer
+        shift:
+          type: string
+        reason:
+          type: string
+
+    NLQueryRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          example: "What is the current bed occupancy rate?"
+        context:
+          type: object
+          nullable: true
+
+    NLQueryResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                answer:
+                  type: string
+                sources:
+                  type: array
+                  items:
+                    type: string
+                confidence:
+                  type: number
+                  format: double
+
+    ReadmissionMetrics:
+      type: object
+      properties:
+        readmission_rate:
+          type: number
+          format: double
+        total_readmissions:
+          type: integer
+        period_days:
+          type: integer
+        by_department:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        generated_at:
+          type: string
+          format: date-time
+
+    # ── Reports ───────────────────────────────────────────────────────────────
+    Report:
+      type: object
+      properties:
+        report_id:
+          type: string
+          format: uuid
+        report_type:
+          type: string
+          enum: [weekly, monthly, custom]
+        title:
+          type: string
+        status:
+          type: string
+          enum: [pending, generating, completed, failed]
+        s3_url:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        generated_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    GenerateReportRequest:
+      type: object
+      required: [report_type]
+      properties:
+        report_type:
+          type: string
+          enum: [weekly, monthly, custom]
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        recipients:
+          type: array
+          items:
+            type: string
+            format: email
+
+  # ── Reusable Responses ──────────────────────────────────────────────────────
+  responses:
+    Unauthorized:
+      description: Invalid or expired token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            error:
+              code: "UNAUTHORIZED"
+              message: "Invalid or expired token"
+              details: {}
+            metadata:
+              timestamp: "2024-01-15T10:30:00Z"
+              requestId: "req-abc123"
+
+    Forbidden:
+      description: Insufficient permissions for this operation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            error:
+              code: "FORBIDDEN"
+              message: "Insufficient permissions"
+              details: {}
+            metadata:
+              timestamp: "2024-01-15T10:30:00Z"
+              requestId: "req-abc123"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            error:
+              code: "NOT_FOUND"
+              message: "Resource not found"
+              details: {}
+            metadata:
+              timestamp: "2024-01-15T10:30:00Z"
+              requestId: "req-abc123"
+
+    ValidationError:
+      description: Invalid request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            error:
+              code: "VALIDATION_ERROR"
+              message: "email, role, first_name, and last_name are required"
+              details: {}
+            metadata:
+              timestamp: "2024-01-15T10:30:00Z"
+              requestId: "req-abc123"
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            success: false
+            error:
+              code: "INTERNAL_ERROR"
+              message: "An unexpected error occurred"
+              details: {}
+            metadata:
+              timestamp: "2024-01-15T10:30:00Z"
+              requestId: "req-abc123"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Global security (overridden per-endpoint for public routes)
+# ─────────────────────────────────────────────────────────────────────────────
+security:
+  - BearerAuth: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Paths
+# ─────────────────────────────────────────────────────────────────────────────
+paths:
+
+  # ── Authentication ──────────────────────────────────────────────────────────
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login
+      description: Authenticate with username and password. Returns JWT tokens.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: "doctor@hospital.com"
+              password: "P@ssw0rd!"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                success: true
+                data:
+                  access_token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  id_token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0..."
+                  expires_in: 28800
+                  token_type: "Bearer"
+                  user:
+                    user_id: "550e8400-e29b-41d4-a716-446655440000"
+                    email: "doctor@hospital.com"
+                    tenant_id: "hospital-abc"
+                    role: "Doctor"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '400':
+          description: Missing username or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                success: false
+                error:
+                  code: "VALIDATION_ERROR"
+                  message: "Username and password are required"
+                  details: {}
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                success: false
+                error:
+                  code: "AUTHENTICATION_FAILED"
+                  message: "Invalid username or password"
+                  details: {}
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh token
+      description: Exchange a valid refresh token for a new access token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+            example:
+              refresh_token: "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0..."
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshResponse'
+              example:
+                success: true
+                data:
+                  access_token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  id_token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  expires_in: 28800
+                  token_type: "Bearer"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: Invalid or expired refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                success: false
+                error:
+                  code: "TOKEN_REFRESH_FAILED"
+                  message: "Invalid or expired refresh token"
+                  details: {}
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Logout
+      description: Invalidate all tokens for the current user (global sign-out).
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                data:
+                  message: "Logout successful"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ── Admin ───────────────────────────────────────────────────────────────────
+
+  /admin/dashboard/kpis:
+    get:
+      tags: [Admin]
+      summary: Get dashboard KPIs
+      description: |
+        Returns current operational KPIs: bed occupancy, patient count, pending billing,
+        and critical inventory items. Results are cached for 5 minutes.
+        **Required roles:** Administrator, Hospital_Owner
+      responses:
+        '200':
+          description: KPI data
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/KPIData'
+              example:
+                success: true
+                data:
+                  bed_occupancy_percentage: "78.50"
+                  patient_count_today: 42
+                  pending_billing_amount: "125000.00"
+                  critical_inventory_items:
+                    - item_id: "item-001"
+                      item_name: "Paracetamol 500mg"
+                      category: "Medicine"
+                      current_quantity: 50
+                      reorder_level: 200
+                      unit: "tablets"
+                  last_updated: "2024-01-15T10:30:00Z"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: List users
+      description: |
+        Returns all users for the tenant.
+        **Required roles:** Administrator, Hospital_Owner
+      parameters:
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/UserRole'
+          description: Filter by role
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+          description: Filter by active status
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+              example:
+                success: true
+                data:
+                  - user_id: "550e8400-e29b-41d4-a716-446655440000"
+                    email: "doctor@hospital.com"
+                    role: "Doctor"
+                    first_name: "Jane"
+                    last_name: "Smith"
+                    is_active: true
+                    created_at: "2024-01-01T08:00:00Z"
+                    updated_at: "2024-01-01T08:00:00Z"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Admin]
+      summary: Create user
+      description: |
+        Creates a new user in Cognito and DynamoDB. Sends an activation email with a
+        temporary password.
+        **Required roles:** Administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            example:
+              email: "newdoctor@hospital.com"
+              role: "Doctor"
+              first_name: "Jane"
+              last_name: "Smith"
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+              example:
+                success: true
+                data:
+                  user_id: "550e8400-e29b-41d4-a716-446655440000"
+                  email: "newdoctor@hospital.com"
+                  role: "Doctor"
+                  first_name: "Jane"
+                  last_name: "Smith"
+                  is_active: true
+                  created_at: "2024-01-15T10:30:00Z"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/users/{userId}:
+    put:
+      tags: [Admin]
+      summary: Update user role
+      description: |
+        Updates the role of an existing user in both Cognito and DynamoDB.
+        **Required roles:** Administrator
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRoleRequest'
+            example:
+              user_id: "550e8400-e29b-41d4-a716-446655440000"
+              new_role: "Billing_Staff"
+      responses:
+        '200':
+          description: User role updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags: [Admin]
+      summary: Deactivate user
+      description: |
+        Disables the user in Cognito and marks them inactive in DynamoDB.
+        Historical data is preserved.
+        **Required roles:** Administrator
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                data:
+                  user_id: "550e8400-e29b-41d4-a716-446655440000"
+                  email: "doctor@hospital.com"
+                  is_active: false
+                  deactivated_at: "2024-01-15T10:30:00Z"
+                  message: "User deactivated successfully. Historical data preserved."
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/metrics:
+    get:
+      tags: [Admin]
+      summary: Get operational metrics
+      description: |
+        Returns operational metrics for a given date range.
+        **Required roles:** Administrator, Hospital_Owner
+      parameters:
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+          example: "2024-01-01"
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+          example: "2024-01-31"
+      responses:
+        '200':
+          description: Operational metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ── Doctor / Patients ───────────────────────────────────────────────────────
+
+  /patients/{patientId}:
+    get:
+      tags: [Doctor]
+      summary: Get patient record
+      description: |
+        Retrieves full patient record including demographics and admission details.
+        **Required roles:** Doctor
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Patient record
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Patient'
+              example:
+                success: true
+                data:
+                  patient_id: "pat-001"
+                  first_name: "John"
+                  last_name: "Doe"
+                  date_of_birth: "1985-06-15"
+                  gender: "Male"
+                  contact_phone: "+1-555-0100"
+                  contact_email: "john.doe@email.com"
+                  admission_date: "2024-01-10T08:00:00Z"
+                  discharge_date: null
+                  current_bed: "Ward-A-12"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    put:
+      tags: [Doctor]
+      summary: Update patient record
+      description: |
+        Updates patient demographics or clinical information.
+        **Required roles:** Doctor
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Patient'
+            example:
+              current_bed: "Ward-B-05"
+              discharge_date: null
+      responses:
+        '200':
+          description: Patient record updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Patient'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /patients/{patientId}/treatments:
+    get:
+      tags: [Doctor]
+      summary: Get treatment history
+      description: |
+        Returns the full treatment timeline for a patient.
+        **Required roles:** Doctor
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Treatment history
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Treatment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /patients/{patientId}/lab-reports:
+    get:
+      tags: [Doctor]
+      summary: Get lab reports
+      description: |
+        Returns all lab reports for a patient.
+        **Required roles:** Doctor
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lab reports
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LabReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /patients/{patientId}/discharge-summary:
+    post:
+      tags: [Doctor]
+      summary: Generate AI discharge summary
+      description: |
+        Triggers Amazon Bedrock (Claude 3) to generate a discharge summary from the
+        patient's treatment history and lab reports. The summary is stored in S3.
+        **Required roles:** Doctor
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Discharge summary generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                data:
+                  summary_id: "sum-001"
+                  patient_id: "pat-001"
+                  summary_text: "Patient John Doe was admitted on 2024-01-10..."
+                  s3_key: "tenants/hospital-abc/discharge-summaries/2024/01/pat-001/sum-001.pdf"
+                  generated_at: "2024-01-15T10:30:00Z"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ── Billing ─────────────────────────────────────────────────────────────────
+
+  /billing/invoices:
+    get:
+      tags: [Billing]
+      summary: List invoices
+      description: |
+        Returns invoices for the tenant, optionally filtered by status or patient.
+        **Required roles:** Billing_Staff
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Pending, Paid, Overdue, Cancelled]
+        - name: patient_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Invoice list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Invoice'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Billing]
+      summary: Create invoice
+      description: |
+        Creates a new invoice for a patient and generates a PDF stored in S3.
+        **Required roles:** Billing_Staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvoiceRequest'
+            example:
+              patient_id: "pat-001"
+              services:
+                - service_name: "Consultation"
+                  quantity: 1
+                  unit_price: 150.00
+                  total: 150.00
+                - service_name: "Blood Test"
+                  quantity: 2
+                  unit_price: 75.00
+                  total: 150.00
+              discount: 0
+              due_date: "2024-02-15"
+      responses:
+        '201':
+          description: Invoice created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Invoice'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /billing/invoices/{invoiceId}:
+    get:
+      tags: [Billing]
+      summary: Get invoice
+      description: |
+        Returns a single invoice by ID.
+        **Required roles:** Billing_Staff
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Invoice
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Invoice'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /billing/payments:
+    post:
+      tags: [Billing]
+      summary: Record payment
+      description: |
+        Records a payment against an invoice and updates its status.
+        **Required roles:** Billing_Staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPaymentRequest'
+            example:
+              invoice_id: "inv-001"
+              amount: 300.00
+              payment_method: "Card"
+              transaction_id: "txn-xyz-789"
+      responses:
+        '200':
+          description: Payment recorded
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /billing/claims:
+    get:
+      tags: [Billing]
+      summary: List insurance claims
+      description: |
+        Returns insurance claims, optionally filtered by status.
+        **Required roles:** Billing_Staff
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Submitted, Under_Review, Approved, Rejected]
+      responses:
+        '200':
+          description: Claims list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/InsuranceClaim'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Billing]
+      summary: Create insurance claim
+      description: |
+        Submits a new insurance claim linked to an invoice.
+        **Required roles:** Billing_Staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClaimRequest'
+            example:
+              patient_id: "pat-001"
+              invoice_id: "inv-001"
+              insurance_provider: "BlueCross"
+              policy_number: "BC-123456"
+              claim_amount: 250.00
+              treatment_codes: ["99213", "85025"]
+      responses:
+        '201':
+          description: Claim created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/InsuranceClaim'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /billing/claims/{claimId}:
+    put:
+      tags: [Billing]
+      summary: Update claim status
+      description: |
+        Updates the status of an insurance claim.
+        **Required roles:** Billing_Staff
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClaimRequest'
+            example:
+              status: "Approved"
+              notes: "Approved by insurer on 2024-01-15"
+      responses:
+        '200':
+          description: Claim updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/InsuranceClaim'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /billing/revenue:
+    get:
+      tags: [Billing]
+      summary: Get revenue report
+      description: |
+        Returns revenue metrics for a given date range.
+        **Required roles:** Billing_Staff
+      parameters:
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+          example: "2024-01-01"
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+          example: "2024-01-31"
+      responses:
+        '200':
+          description: Revenue report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                data:
+                  total_revenue: 450000.00
+                  collected: 380000.00
+                  pending: 70000.00
+                  by_payment_method:
+                    Cash: 50000.00
+                    Card: 200000.00
+                    Insurance: 130000.00
+                    Online: 70000.00
+                  period:
+                    start: "2024-01-01"
+                    end: "2024-01-31"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ── Inventory ───────────────────────────────────────────────────────────────
+
+  /inventory/items:
+    get:
+      tags: [Inventory]
+      summary: List inventory items
+      description: |
+        Returns all inventory items for the tenant.
+        **Required roles:** Inventory_Manager, Pharmacy_Staff
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [Medicine, Supply, Equipment]
+        - name: low_stock
+          in: query
+          schema:
+            type: boolean
+          description: If true, return only items below reorder level
+      responses:
+        '200':
+          description: Inventory items
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/InventoryItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /inventory/items/{itemId}/add-stock:
+    post:
+      tags: [Inventory]
+      summary: Add stock
+      description: |
+        Records a stock addition for an inventory item.
+        **Required roles:** Inventory_Manager, Pharmacy_Staff
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddStockRequest'
+            example:
+              quantity: 500
+              batch_number: "BATCH-2024-001"
+              expiry_date: "2025-12-31"
+              supplier: "MedSupply Co."
+              purchase_order_id: "po-001"
+      responses:
+        '200':
+          description: Stock added
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/StockTransaction'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /inventory/items/{itemId}/consume-stock:
+    post:
+      tags: [Inventory]
+      summary: Consume stock
+      description: |
+        Records stock consumption for an inventory item.
+        **Required roles:** Inventory_Manager, Pharmacy_Staff
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsumeStockRequest'
+            example:
+              quantity: 20
+              department: "Emergency"
+              batch_number: "BATCH-2024-001"
+              notes: "Used for patient treatment"
+      responses:
+        '200':
+          description: Stock consumed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/StockTransaction'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /inventory/items/{itemId}/history:
+    get:
+      tags: [Inventory]
+      summary: Get stock history
+      description: |
+        Returns all stock transactions for an inventory item.
+        **Required roles:** Inventory_Manager, Pharmacy_Staff
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Stock transaction history
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockTransaction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /inventory/alerts/expiry:
+    get:
+      tags: [Inventory]
+      summary: Get expiry alerts
+      description: |
+        Returns inventory items expiring within the next 30 days.
+        **Required roles:** Inventory_Manager, Pharmacy_Staff
+      parameters:
+        - name: days_ahead
+          in: query
+          schema:
+            type: integer
+            default: 30
+          description: Number of days to look ahead for expiry
+      responses:
+        '200':
+          description: Expiry alerts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                data:
+                  - item_id: "item-001"
+                    item_name: "Amoxicillin 250mg"
+                    batch_number: "BATCH-2023-005"
+                    expiry_date: "2024-02-01"
+                    quantity: 100
+                    days_until_expiry: 17
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /inventory/purchase-orders:
+    get:
+      tags: [Inventory]
+      summary: List purchase orders
+      description: |
+        Returns purchase orders, optionally filtered by status.
+        **Required roles:** Inventory_Manager, Pharmacy_Staff
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Created, Sent, Received, Cancelled]
+      responses:
+        '200':
+          description: Purchase orders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Inventory]
+      summary: Create purchase order
+      description: |
+        Creates a new purchase order for inventory items.
+        **Required roles:** Inventory_Manager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePurchaseOrderRequest'
+            example:
+              supplier_id: "sup-001"
+              supplier_name: "MedSupply Co."
+              items:
+                - item_id: "item-001"
+                  item_name: "Paracetamol 500mg"
+                  quantity: 1000
+                  unit_price: 0.15
+              expected_delivery_date: "2024-02-01"
+      responses:
+        '201':
+          description: Purchase order created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PurchaseOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /inventory/purchase-orders/{poId}:
+    put:
+      tags: [Inventory]
+      summary: Update purchase order status
+      description: |
+        Updates the status of a purchase order.
+        **Required roles:** Inventory_Manager
+      parameters:
+        - name: poId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePORequest'
+            example:
+              status: "Received"
+              actual_delivery_date: "2024-01-30"
+      responses:
+        '200':
+          description: Purchase order updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PurchaseOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ── AI ──────────────────────────────────────────────────────────────────────
+
+  /ai/predictions/patient-inflow:
+    get:
+      tags: [AI]
+      summary: Get patient inflow predictions
+      description: |
+        Returns a forecast of expected patient admissions for the next N days.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      parameters:
+        - name: days_ahead
+          in: query
+          schema:
+            type: integer
+            default: 7
+            minimum: 1
+            maximum: 30
+      responses:
+        '200':
+          description: Patient inflow forecast
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Forecast'
+              example:
+                success: true
+                data:
+                  prediction_type: "patient_inflow"
+                  generated_at: "2024-01-15T10:30:00Z"
+                  model_version: "v1.2"
+                  forecast:
+                    - date: "2024-01-16"
+                      predicted_value: 45
+                      confidence_interval_lower: 38
+                      confidence_interval_upper: 52
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/predictions/bed-occupancy:
+    get:
+      tags: [AI]
+      summary: Get bed occupancy forecasts
+      description: |
+        Returns a forecast of bed occupancy percentage for the next N days.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      parameters:
+        - name: days_ahead
+          in: query
+          schema:
+            type: integer
+            default: 7
+      responses:
+        '200':
+          description: Bed occupancy forecast
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Forecast'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/predictions/inventory-demand:
+    get:
+      tags: [AI]
+      summary: Get inventory demand forecasts
+      description: |
+        Returns demand forecasts for inventory items.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      parameters:
+        - name: item_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter forecast for a specific item
+        - name: days_ahead
+          in: query
+          schema:
+            type: integer
+            default: 14
+      responses:
+        '200':
+          description: Inventory demand forecast
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/recommendations/staffing:
+    get:
+      tags: [AI]
+      summary: Get staffing recommendations
+      description: |
+        Returns AI-generated staffing recommendations based on predicted patient inflow.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      responses:
+        '200':
+          description: Staffing recommendations
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StaffingRecommendation'
+              example:
+                success: true
+                data:
+                  - department: "Emergency"
+                    recommended_staff: 8
+                    current_staff: 6
+                    shift: "Night"
+                    reason: "Predicted 20% increase in admissions"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/anomalies/waiting-times:
+    get:
+      tags: [AI]
+      summary: Get waiting time anomalies
+      description: |
+        Returns detected anomalies in patient waiting times.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      responses:
+        '200':
+          description: Waiting time anomalies
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/anomalies/billing-fraud:
+    get:
+      tags: [AI]
+      summary: Get billing fraud alerts
+      description: |
+        Returns suspicious billing patterns detected by the AI fraud detection model.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      responses:
+        '200':
+          description: Billing fraud alerts
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/anomalies/bottlenecks:
+    get:
+      tags: [AI]
+      summary: Get operational bottlenecks
+      description: |
+        Returns detected operational bottlenecks (e.g., slow discharge, lab delays).
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      responses:
+        '200':
+          description: Operational bottlenecks
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Anomaly'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/query:
+    post:
+      tags: [AI]
+      summary: Natural language query
+      description: |
+        Accepts a natural language question and returns an AI-generated answer using
+        Amazon Bedrock (Claude 3) with hospital data as context.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NLQueryRequest'
+            example:
+              query: "What is the current bed occupancy rate and which wards are most full?"
+      responses:
+        '200':
+          description: Query answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NLQueryResponse'
+              example:
+                success: true
+                data:
+                  answer: "Current bed occupancy is 78.5%. Ward A is at 95% capacity, Ward B at 72%."
+                  sources: ["KPI Dashboard", "Patient Records"]
+                  confidence: 0.92
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ai/readmission-metrics:
+    get:
+      tags: [AI]
+      summary: Get readmission metrics
+      description: |
+        Returns patient readmission rate and breakdown by department.
+        **Required roles:** Administrator, Hospital_Owner, Doctor
+      parameters:
+        - name: period_days
+          in: query
+          schema:
+            type: integer
+            default: 30
+          description: Lookback period in days
+      responses:
+        '200':
+          description: Readmission metrics
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ReadmissionMetrics'
+              example:
+                success: true
+                data:
+                  readmission_rate: 4.2
+                  total_readmissions: 18
+                  period_days: 30
+                  by_department:
+                    Cardiology: 6.1
+                    Emergency: 3.8
+                    General: 2.9
+                  generated_at: "2024-01-15T10:30:00Z"
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ── Reports ─────────────────────────────────────────────────────────────────
+
+  /reports:
+    get:
+      tags: [Reports]
+      summary: List reports
+      description: |
+        Returns all generated reports for the tenant.
+        **Required roles:** Administrator, Hospital_Owner
+      parameters:
+        - name: report_type
+          in: query
+          schema:
+            type: string
+            enum: [weekly, monthly, custom]
+      responses:
+        '200':
+          description: Reports list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /reports/{reportId}:
+    get:
+      tags: [Reports]
+      summary: Get report
+      description: |
+        Returns a single report by ID, including a pre-signed S3 URL for download.
+        **Required roles:** Administrator, Hospital_Owner
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Report details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /reports/generate:
+    post:
+      tags: [Reports]
+      summary: Generate report
+      description: |
+        Triggers asynchronous report generation. The report is emailed to recipients
+        and stored in S3 when complete.
+        **Required roles:** Administrator, Hospital_Owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateReportRequest'
+            example:
+              report_type: "monthly"
+              start_date: "2024-01-01"
+              end_date: "2024-01-31"
+              recipients:
+                - "ceo@hospital.com"
+                - "cfo@hospital.com"
+      responses:
+        '200':
+          description: Report generation started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+              example:
+                success: true
+                data:
+                  report_id: "rpt-001"
+                  status: "generating"
+                  message: "Report generation started. You will receive an email when complete."
+                metadata:
+                  timestamp: "2024-01-15T10:30:00Z"
+                  requestId: "req-abc123"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'

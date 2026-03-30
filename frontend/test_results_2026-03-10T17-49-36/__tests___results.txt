@@ -1,0 +1,15 @@
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90mC:/AI-powered, problem-solving Hospital Management System/AI-powered-problem-solving-Hospital-Management-System/frontend[39m
+
+ [32m✓[39m src/store/slices/__tests__/authSlice.test.ts[2m > [22mauthSlice[2m > [22mshould handle initial state
+ [32m✓[39m src/store/slices/__tests__/authSlice.test.ts[2m > [22mauthSlice[2m > [22mshould handle loginStart
+ [32m✓[39m src/store/slices/__tests__/authSlice.test.ts[2m > [22mauthSlice[2m > [22mshould handle loginSuccess
+ [32m✓[39m src/store/slices/__tests__/authSlice.test.ts[2m > [22mauthSlice[2m > [22mshould handle loginFailure
+ [32m✓[39m src/store/slices/__tests__/authSlice.test.ts[2m > [22mauthSlice[2m > [22mshould handle logout
+ [32m✓[39m src/store/slices/__tests__/authSlice.test.ts[2m > [22mauthSlice[2m > [22mshould handle refreshTokenSuccess
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+[2m   Start at [22m 23:19:49
+[2m   Duration [22m 2.12s[2m (transform 90ms, setup 476ms, collect 82ms, tests 5ms, environment 902ms, prepare 185ms)[22m
+

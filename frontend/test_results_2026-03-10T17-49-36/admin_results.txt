@@ -1,0 +1,37 @@
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90mC:/AI-powered, problem-solving Hospital Management System/AI-powered-problem-solving-Hospital-Management-System/frontend[39m
+
+ [32m✓[39m src/pages/admin/__tests__/AdminDashboardPage.test.tsx[2m > [22mAdminDashboardPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/admin/__tests__/AdminDashboardPage.test.tsx[2m > [22mAdminDashboardPage[2m > [22mshould display KPI data after loading
+ [32m✓[39m src/pages/admin/__tests__/AdminDashboardPage.test.tsx[2m > [22mAdminDashboardPage[2m > [22mshould display critical inventory items when present
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/admin/__tests__/AdminDashboardPage.test.tsx[2m > [22mAdminDashboardPage[2m > [22mshould not display critical inventory section when no items
+ [32m✓[39m src/pages/admin/__tests__/AdminDashboardPage.test.tsx[2m > [22mAdminDashboardPage[2m > [22mshould display error message when API call fails
+ [32m✓[39m src/pages/admin/__tests__/AdminDashboardPage.test.tsx[2m > [22mAdminDashboardPage[2m > [22mshould display last refresh time
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould display user list after loading[33m 564[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display operational metrics after loading
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display anomaly alerts with correct severity
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display "No anomalies detected" when no anomalies
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display bottleneck information with recommendations
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display "No bottlenecks identified" when no bottlenecks
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display error message when API call fails
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould render charts for patient inflow and bed occupancy
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould display anomaly status correctly
+ [32m✓[39m src/pages/admin/__tests__/OperationalMetricsPage.test.tsx[2m > [22mOperationalMetricsPage[2m > [22mshould format dates correctly in charts
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould filter users by search query[33m 686[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould filter users by role[33m 542[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould open create user dialog when clicking Create User button[33m 912[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould create a new user successfully[33m 3484[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould open edit dialog when clicking edit button[33m 733[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould update user role successfully[33m 659[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould open deactivate dialog when clicking delete button[33m 572[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould deactivate user successfully[33m 1359[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould handle pagination[33m 1126[2mms[22m[39m
+ [32m✓[39m src/pages/admin/__tests__/UserManagementPage.test.tsx[2m > [22mUserManagementPage[2m > [22mshould display error message when API call fails
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m28 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (29)[39m
+[2m   Start at [22m 23:19:53
+[2m   Duration [22m 31.37s[2m (transform 298ms, setup 1.49s, collect 54.92s, tests 12.48s, environment 3.13s, prepare 961ms)[22m
+

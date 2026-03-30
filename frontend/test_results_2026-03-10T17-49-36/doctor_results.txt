@@ -1,0 +1,42 @@
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90mC:/AI-powered, problem-solving Hospital Management System/AI-powered-problem-solving-Hospital-Management-System/frontend[39m
+
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould display generate button initially[33m 312[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould display patient demographic information[33m 301[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould display treatment history
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould display lab reports with abnormal values highlighted
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould show AI disclaimer before generation[33m 408[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould generate discharge summary after disclaimer acknowledgment[33m 487[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display loading state initially
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould open edit dialog when edit button is clicked[33m 717[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display overall readmission rate[33m 348[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould display AI badge for AI-generated summaries[33m 401[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display high readmission alert when rate exceeds threshold
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould not display alert when all rates are below threshold
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display diagnosis categories with readmission rates
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould highlight high-risk categories
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display AI recommendations
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display AI disclaimer
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display readmission rate trend chart
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display error message when data fetch fails
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display appropriate status for low readmission rates
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display appropriate status for high readmission rates
+ [32m✓[39m src/pages/doctor/__tests__/ReadmissionAlertsPage.test.tsx[2m > [22mReadmissionAlertsPage[2m > [22mshould display AI Generated badge
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould enable editing of discharge summary[33m 1101[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould save patient record updates[33m 1485[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould display error message when data fetch fails
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould display message when no treatment history is available
+ [32m✓[39m src/pages/doctor/__tests__/PatientRecordPage.test.tsx[2m > [22mPatientRecordPage[2m > [22mshould display message when no lab reports are available
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould save edited discharge summary[33m 3597[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould approve and finalize discharge summary[33m 710[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould display loading state during generation[33m 557[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould display error message when generation fails[33m 378[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould cancel disclaimer dialog[33m 618[2mms[22m[39m
+ [32m✓[39m src/pages/doctor/__tests__/DischargeSummaryPage.test.tsx[2m > [22mDischargeSummaryPage[2m > [22mshould cancel editing without saving changes[33m 2708[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+[2m   Start at [22m 23:20:27
+[2m   Duration [22m 34.59s[2m (transform 445ms, setup 2.00s, collect 63.00s, tests 15.74s, environment 3.72s, prepare 816ms)[22m
+

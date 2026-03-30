@@ -1,0 +1,8 @@
+﻿================================================================================
+Running Task 34 - AI Features Tests
+================================================================================
+
+Executing: npx vitest run src/pages/ai/__tests__/
+Working directory: C:\AI-powered, problem-solving Hospital Management System\AI-powered-problem-solving-Hospital-Management-System\frontend
+
+ERROR: 'charmap' codec can't encode character '\u2713' in position 193: character maps to <undefined>
